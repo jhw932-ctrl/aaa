@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>똥 피하기</title>
+<style>
+  body { margin: 0; background: #222; color: #fff; font-family: sans-serif; text-align: center; }
+  canvas { background: #87ceeb; display: block; margin: 10px auto; border-radius: 8px; }
+  #info { font-size: 20px; margin-top: 10px; }
+</style>
+</head>
+<body>
+<div id="info">← → 방향키로 피하세요! 점수: <span id="score">0</span></div>
+<canvas id="c" width="400" height="500"></canvas>
+<div>게임오버 후 스페이스바로 다시 시작</div>
+<script>
+const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+const scoreEl = document.getElementById('score');
+let player, drops, score, over, keys = {}, frame;
+
+function reset() {
+  player = { x: 180, y: 460, w: 40, h: 30 };
+  drops = []; score = 0; over = false; frame = 0;
+}
+
+document.addEventListener('keydown', e => {
+  keys[e.key] = true;
+  if (e.key === ' ' && over) reset();
+});
+document.addEventListener('keyup', e => keys[e.key] = false);
+
+function update() {
+  if (over) return;
+  frame++;
+  if (keys['ArrowLeft'])  player.x = Math.max(0, player.x - 6);
+  if (keys['ArrowRight']) player.x = Math.min(cv.width - player.w, player.x + 6);
+
+  const rate = Math.max(8, 30 - Math.floor(score / 10));
+  if (frame % rate === 0)
+    drops.push({ x: Math.random() * (cv.width - 20), y: -20, s: 3 + Math.random() * 3 + score / 50 });
+
+  for (const d of drops) {
+    d.y += d.s;
+    if (d.x < player.x + player.w && d.x + 20 > player.x &&
+        d.y < player.y + player.h && d.y + 20 > player.y) over = true;
+  }
+  const before = drops.length;
+  drops = drops.filter(d => d.y < cv.height);
+  score += before - drops.length;
+  scoreEl.textContent = score;
+}
+
+function draw() {
+  ctx.clearRect(0, 0, cv.width, cv.height);
+  ctx.font = '28px sans-serif';
+  ctx.fillText('🙂', player.x + 4, player.y + 26);
+  for (const d of drops) ctx.fillText('💩', d.x - 4, d.y + 20);
+  if (over) {
+    ctx.fillStyle = 'rgba(0,0,0,0.6)';
+    ctx.fillRect(0, 0, cv.width, cv.height);
+    ctx.fillStyle = '#fff';
+    ctx.textAlign = 'center';
+    ctx.fillText('게임 오버! 점수: ' + score, 200, 240);
+    ctx.font = '18px sans-serif';
+    ctx.fillText('스페이스바로 다시 시작', 200, 280);
+    ctx.textAlign = 'left';
+  }
+}
+
+function loop() { update(); draw(); requestAnimationFrame(loop); }
+reset(); loop();
+</script>
+</body>
+</html>
